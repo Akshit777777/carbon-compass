@@ -1,49 +1,48 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+/**
+ * TEMPORARY: Minimal CSP while we verify the app works on Vercel.
+ *
+ * The previous nonce-based CSP was blocking Next.js production scripts because
+ * the nonce was never threaded from middleware → layout → <Script> tags, which
+ * is required for 'strict-dynamic' to work in App Router. Until that wiring is
+ * in place, a permissive-but-still-protective CSP is used instead.
+ *
+ * See SECURITY.md for the production-ready CSP plan.
+ */
 export function middleware(request: NextRequest) {
-  const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
-  
-  // Strictest possible CSP that still allows Next.js App Router to function
-  const cspHeader = `
-    default-src 'self';
-    script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${process.env.NODE_ENV === 'development' ? "'unsafe-eval'" : ''};
-    style-src 'self' 'unsafe-inline';
-    img-src 'self' blob: data:;
-    font-src 'self';
-    object-src 'none';
-    base-uri 'self';
-    form-action 'self';
-    frame-ancestors 'none';
-    upgrade-insecure-requests;
-  `.replace(/\s{2,}/g, ' ').trim();
+  // Minimal CSP: self-only for most directives, unsafe-inline for scripts/styles
+  // (required by Next.js runtime without nonce wiring). Still blocks framing,
+  // object embeds, and all external origins.
+  const cspHeader = [
+    "default-src 'self'",
+    // Next.js requires unsafe-inline for its hydration scripts in production
+    // when nonce wiring is absent.
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' blob: data:",
+    "font-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "upgrade-insecure-requests",
+  ].join('; ');
 
-  // Clone headers to inject nonce for Next.js to pick up
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('x-nonce', nonce);
-  requestHeaders.set('Content-Security-Policy', cspHeader);
-
-  const response = NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
-
-  // Apply CSP to response
+  const response = NextResponse.next();
   response.headers.set('Content-Security-Policy', cspHeader);
-
   return response;
 }
 
 export const config = {
   matcher: [
     /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
+     * Match all request paths except for:
      * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico, sitemap.xml, robots.txt (metadata files)
+     * - _next/image (image optimization)
+     * - favicon.ico, sitemap.xml, robots.txt (metadata)
      */
-    '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
+    '/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
   ],
 };
