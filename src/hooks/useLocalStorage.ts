@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { safeGetStorage, safeSetStorage, safeRemoveStorage } from '../lib/storage';
 import { AppStorage } from '../schemas/storage.schema';
 
@@ -30,16 +30,19 @@ export function useLocalStorage() {
     return () => window.removeEventListener('carbon_compass_update', loadFromStorage);
   }, []);
 
-  const save = (newData: AppStorage) => {
-    setData(newData);
-    safeSetStorage(newData);
-  };
+  const save = useCallback((newData: AppStorage | ((prev: AppStorage) => AppStorage)) => {
+    setData((prev) => {
+      const nextData = typeof newData === 'function' ? newData(prev) : newData;
+      safeSetStorage(nextData);
+      return nextData;
+    });
+  }, []);
 
-  const clear = () => {
+  const clear = useCallback(() => {
     const emptyState = { snapshots: [], latestInput: null };
     setData(emptyState);
     safeRemoveStorage();
-  };
+  }, []);
 
   return {
     isClient,

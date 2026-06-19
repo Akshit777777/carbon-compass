@@ -10,8 +10,8 @@ export interface Recommendation {
 }
 
 export function generateRecommendations(input: FootprintInput): Recommendation[] {
-  const savings = calculatePotentialSavings(input);
   const result = calculateFootprint(input);
+  const savings = calculatePotentialSavings(input, result.breakdown);
   
   const allRecommendations: Recommendation[] = [];
 

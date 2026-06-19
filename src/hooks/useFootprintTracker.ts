@@ -29,16 +29,17 @@ export function useFootprintTracker() {
       results,
     };
     
-    // Limit history to 50 entries to avoid bloat
-    const newSnapshots = [newSnapshot, ...data.snapshots].slice(0, 50);
-    
-    save({
-      snapshots: newSnapshots,
-      latestInput: validData,
+    save((prevData) => {
+      // Limit history to 50 entries to avoid bloat
+      const newSnapshots = [newSnapshot, ...prevData.snapshots].slice(0, 50);
+      return {
+        snapshots: newSnapshots,
+        latestInput: validData,
+      };
     });
     
     return newSnapshot;
-  }, [data, save]);
+  }, [save]);
 
   return {
     isReady: isClient,

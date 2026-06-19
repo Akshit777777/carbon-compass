@@ -50,8 +50,11 @@ export function calculateFootprint(input: FootprintInput): CalculationResult {
 /**
  * Calculates potential savings if the user adopted the best practices.
  */
-export function calculatePotentialSavings(input: FootprintInput): Record<string, number> {
-  const current = calculateFootprint(input).breakdown;
+export function calculatePotentialSavings(
+  input: FootprintInput,
+  currentBreakdown?: Record<string, number>
+): Record<string, number> {
+  const current = currentBreakdown || calculateFootprint(input).breakdown;
   const savings: Record<string, number> = {};
 
   // Potential savings for transport: switch to walking/biking
